@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classic">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap"
+            rel="stylesheet"
+        />
+
+        <link rel="stylesheet" href="./global.css" />
+        <link rel="stylesheet" href="./build/bundle.css" />
+        
+        <!-- Theme CSS Files -->
+        <link rel="stylesheet" href="./themes/classic.css" id="theme-classic" />
+        <link rel="stylesheet" href="./themes/modern.css" id="theme-modern" />
+        <link rel="stylesheet" href="./themes/futuristic.css" id="theme-futuristic" />
+        <link rel="stylesheet" href="./themes/royal.css" id="theme-royal" />
+
+        <script defer src="./build/bundle.js"></script>
+        
+        <!-- Theme Switcher Script -->
+        <script>
+            // Theme management
+            let currentTheme = 'classic';
+            const themes = ['classic', 'modern', 'futuristic', 'royal'];
+            
+            function switchTheme(newTheme) {
+                if (newTheme && themes.includes(newTheme)) {
+                    currentTheme = newTheme;
+                } else {
+                    const currentIndex = themes.indexOf(currentTheme);
+                    const nextIndex = (currentIndex + 1) % themes.length;
+                    currentTheme = themes[nextIndex];
+                }
+                
+                document.documentElement.setAttribute('data-theme', currentTheme);
+                
+                // Store theme preference
+                localStorage.setItem('banking-theme', currentTheme);
+                
+                // Update dropdown display
+                if (window.themeDropdown) {
+                    window.themeDropdown.querySelector('.theme-current').textContent = getThemeName(currentTheme);
+                }
+                
+                // Close dropdown
+                if (window.themeDropdown) {
+                    window.themeDropdown.classList.remove('open');
+                    document.body.style.overflow = '';
+                }
+                
+                // Notify FiveM
+                if (window.invokeNative) {
+                    fetch(`https://Renewed-Banking/switchTheme`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ theme: currentTheme })
+                    });
+                }
+            }
+            
+            function getThemeName(theme) {
+                const themeNames = {
+                    'classic': 'Classic',
+                    'modern': 'Modern',
+                    'futuristic': 'Futuristic',
+                    'royal': 'Royal'
+                };
+                return themeNames[theme] || theme;
+            }
+            
+            function toggleThemeDropdown() {
+                if (window.themeDropdown) {
+                    window.themeDropdown.classList.toggle('open');
+                    
+                    // Prevent body scroll when dropdown is open
+                    if (window.themeDropdown.classList.contains('open')) {
+                        document.body.style.overflow = 'hidden';
+                    } else {
+                        document.body.style.overflow = '';
+                    }
+                }
+            }
+            
+            // Load saved theme
+            function loadTheme() {
+                const savedTheme = localStorage.getItem('banking-theme');
+                if (savedTheme && themes.includes(savedTheme)) {
+                    currentTheme = savedTheme;
+                    document.documentElement.setAttribute('data-theme', currentTheme);
+                }
+            }
+            
+            // Initialize theme on load
+            document.addEventListener('DOMContentLoaded', function() {
+                loadTheme();
+                
+                // Create theme dropdown (initially hidden until banking UI is open)
+                const themeDropdown = document.createElement('div');
+                themeDropdown.className = 'theme-dropdown';
+                themeDropdown.style.display = 'none';
+                themeDropdown.style.visibility = 'hidden';
+                
+                themeDropdown.innerHTML = `
+                    <div class="theme-button" onclick="toggleThemeDropdown()">
+                        <i class="fas fa-palette"></i>
+                        <span class="theme-current">${getThemeName(currentTheme)}</span>
+                        <i class="fas fa-chevron-down theme-arrow"></i>
+                    </div>
+                    <div class="theme-options">
+                        <div class="theme-option" onclick="switchTheme('classic')">
+                            <i class="fas fa-circle theme-preview classic-preview"></i>
+                            <span>Classic</span>
+                        </div>
+                        <div class="theme-option" onclick="switchTheme('modern')">
+                            <i class="fas fa-circle theme-preview modern-preview"></i>
+                            <span>Modern</span>
+                        </div>
+                        <div class="theme-option" onclick="switchTheme('futuristic')">
+                            <i class="fas fa-circle theme-preview futuristic-preview"></i>
+                            <span>Futuristic</span>
+                        </div>
+                        <div class="theme-option" onclick="switchTheme('royal')">
+                            <i class="fas fa-circle theme-preview royal-preview"></i>
+                            <span>Royal</span>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(themeDropdown);
+                window.themeDropdown = themeDropdown;
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(event) {
+                    if (window.themeDropdown && !window.themeDropdown.contains(event.target)) {
+                        window.themeDropdown.classList.remove('open');
+                        document.body.style.overflow = '';
+                    }
+                });
+                
+                // Hide dropdown when page becomes hidden (banking UI closes)
+                document.addEventListener('visibilitychange', function() {
+                    if (document.hidden && window.themeDropdown) {
+                        window.themeDropdown.style.display = 'none';
+                        window.themeDropdown.style.visibility = 'hidden';
+                        window.themeDropdown.classList.remove('open');
+                        document.body.style.overflow = '';
+                    }
+                });
+                
+                // Hide dropdown on ESC key
+                document.addEventListener('keydown', function(event) {
+                    if (event.key === 'Escape' && window.themeDropdown) {
+                        window.themeDropdown.style.display = 'none';
+                        window.themeDropdown.style.visibility = 'hidden';
+                        window.themeDropdown.classList.remove('open');
+                        document.body.style.overflow = '';
+                    }
+                });
+            });
+            
+            // Listen for theme messages from FiveM
+            window.addEventListener('message', function(event) {
+                if (event.data.action === 'setTheme') {
+                    currentTheme = event.data.theme;
+                    document.documentElement.setAttribute('data-theme', currentTheme);
+                    localStorage.setItem('banking-theme', currentTheme);
+                } else if (event.data.action === 'setVisible') {
+                    // Always ensure dropdown is hidden first
+                    if (window.themeDropdown) {
+                        window.themeDropdown.style.display = 'none';
+                        window.themeDropdown.style.visibility = 'hidden';
+                        window.themeDropdown.classList.remove('open');
+                        document.body.style.overflow = '';
+                    }
+                    
+                    if (event.data.status) {
+                        // Banking UI is opening
+                        // Set default theme and show switcher based on config
+                        if (event.data.defaultTheme && themes.includes(event.data.defaultTheme)) {
+                            if (!localStorage.getItem('banking-theme')) {
+                                currentTheme = event.data.defaultTheme;
+                                document.documentElement.setAttribute('data-theme', currentTheme);
+                                localStorage.setItem('banking-theme', currentTheme);
+                            }
+                        }
+                        
+                        // Show theme dropdown only if theme switching is allowed
+                        if (window.themeDropdown && event.data.allowThemeSwitching) {
+                            window.themeDropdown.style.display = 'block';
+                            window.themeDropdown.style.visibility = 'visible';
+                            // Update current theme display
+                            window.themeDropdown.querySelector('.theme-current').textContent = getThemeName(currentTheme);
+                        }
+                    }
+                    // Note: Banking UI closing is handled by the initial dropdown hide above
+                }
+            });
+        </script>
+
+        <title>Renewed Banking</title>
+    </head>
+
+    <body></body>
+</html>
